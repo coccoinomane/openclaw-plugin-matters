@@ -17,7 +17,7 @@ Use search to find a matter, then run `node "{baseDir}/scripts/matters.cjs" show
 
 ## Using the CLI
 
-Run `node "{baseDir}/scripts/matters.cjs"` from the root of the intended agent workspace. Use this bundled script for every command. If {baseDir} appears literally, substitute the directory containing the matters SKILL.md. Keep the working directory at the workspace root. Commands return JSON.
+Run `node "{baseDir}/scripts/matters.cjs"` from the root of the intended agent workspace. Use this bundled script for every command. Commands return JSON.
 
 ### Find an existing matter
 
