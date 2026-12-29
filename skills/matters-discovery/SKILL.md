@@ -1,9 +1,11 @@
 ---
 name: matters-discovery
-description: Use on request to discover ongoing matters and recent resolutions in the user's conversations, memory, and connected services. Present proposed changes for review before saving them.
+description: Use on request to discover ongoing matters and recent resolutions in the user's conversations, memory, and connected services. A matter is a question or commitment worth following across conversations. Present proposed changes for review before saving them.
 ---
 
 # Discover matters
+
+A matter is a question or commitment worth following across conversations. A refund claim is one matter. The receipt, a call to the carrier, and a payment confirmation are evidence or developments in that same matter.
 
 Look for decisions, commitments, and unresolved questions that the user would want to keep track of across conversations. Include important resolutions so older evidence won't lead to unnecessary follow-ups.
 
