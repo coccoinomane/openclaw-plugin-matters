@@ -15,6 +15,14 @@ The CLI stores each workspace’s notebook in `.matters/matters.json`. After eve
 
 Use search to find a matter, then run `openclaw matters show <id>` to check its current state. The search index may lag behind the notebook. Make changes through the CLI. The next export overwrites any edits to the Markdown file.
 
+## Link to a matter
+
+Users can view and manage matters in **Pages → Matters** in the OpenClaw Control UI. After a successful create or change (including a note, snooze, closure, or reopening), link the matter’s title in your confirmation. Use the agent ID for the workspace you wrote to and the `id` returned by the command, not the title or revision.
+
+Append `/plugin?plugin=matters&id=notebook&p.workspace=<agent-id>&p.matter=<matter-id>` to the user’s Control UI base URL. Keep any base path, remove the trailing slash, query and fragment, and URL-encode each parameter value. Never share a pairing link or token. If you don’t know a reachable base URL, give the navigation path, workspace and matter ID instead of guessing.
+
+Example: Updated [Train refund](https://openclaw.example.org/plugin?plugin=matters&id=notebook&p.workspace=main&p.matter=refund).
+
 ## Using the CLI
 
 Run `openclaw matters` from the root of the intended agent workspace. Commands return JSON.

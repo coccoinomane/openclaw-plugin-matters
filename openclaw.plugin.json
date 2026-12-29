@@ -16,5 +16,21 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {}
+  },
+  "uiCapabilities": [
+    "page",
+    "navigation"
+  ],
+  "controlUi": {
+    "entry": "dist/control-ui/page.js",
+    "styles": [
+      "dist/control-ui/page.css"
+    ]
+  },
+  "activation": {
+    "onStartup": true,
+    "onCommands": [
+      "matters"
+    ]
   }
 }

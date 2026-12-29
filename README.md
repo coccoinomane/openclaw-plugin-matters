@@ -8,6 +8,7 @@ In a conversation, ask “What am I waiting for from my clients?” or say “Th
 
 ## What's included
 
+- **Control UI:** open **Pages → Matters** in OpenClaw to view, create, edit, close, or reopen matters in an agent’s workspace. Pin the page for a sidebar shortcut.
 - **`matters` skill:** teaches your assistant when to open, update, and close a matter. Dated notes preserve decisions as the situation changes.
 - **`matters-discovery` skill:** on request, looks for candidates in past conversations, memory, and connected services. You review the findings before anything is saved. To tailor discovery to your own sources and priorities, put a skill of the same name in your workspace.
 - **`openclaw matters` CLI:** lets agents, people, and scripts read and update the same notebook using JSON. Revision checks prevent one writer from silently overwriting another's changes.
@@ -44,3 +45,19 @@ openclaw matters list --schema | jq .output
 ## Storage
 
 Each workspace has its own `.matters/matters.json`. Every write also refreshes `memory/matters.md` so memory backends that index workspace Markdown can find both open and closed matters. Keep both files private. Agents sharing a workspace share its notebook.
+
+<details><summary>Control UI: filters, permissions and chat</summary>
+
+Open matters sort by the nearest review or deadline. The date filters include today and earlier, using the workspace's configured time zone. Search covers both the summary and supporting notes and sources within the selected tab. Use Refresh after a CLI or agent edit.
+
+The page calls `matters.list` (operator.read) and `matters.change` (operator.write) through the Gateway. The server resolves configured agent IDs, never paths supplied by the browser. Agents sharing a workspace share a notebook. The CLI and page use the same lock, validation, revision check and Markdown export. If an edit conflicts, copy your draft before reloading the latest revision.
+
+When the conversation dock is available, **Chat** opens a session for the selected agent with a removable reference to the matter. Nothing is sent until you send a message.
+
+</details>
+
+## Local preview
+
+From a built checkout, run `node tests/preview.mjs /path/to/openclaw.mjs`. Open the private loopback URL printed in your terminal, then choose Pages → Matters. The preview uses a temporary Gateway with two synthetic workspaces and loads this checkout without installation. Stop it with Ctrl+C. Do not share the URL: it contains the temporary Gateway token.
+
+Run `npm test` for the model and Gateway tests. With Chrome and a local OpenClaw 2026.12.23 release containing playwright-core, run `node tests/browser.mjs /path/to/openclaw.mjs` for the native page journey. Set `SCREENSHOTS` to an existing output directory to capture previews.
