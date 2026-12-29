@@ -75,6 +75,7 @@ type PageContext = { host: Host; signal: AbortSignal; props: Readonly<Record<str
 function mount(container: HTMLElement, { host, signal, props }: PageContext) {
   const root = el('section', 'matters-page');
   container.append(root);
+  let collapsed = false;
   let route = props;
   let requested = props.matter;
   let agent = props.workspace || host.agents.selectedId || host.agents.defaultId || '',
@@ -164,7 +165,8 @@ function mount(container: HTMLElement, { host, signal, props }: PageContext) {
   }
   function render() {
     const title = el('h1', 'plugin-page-title', 'Matters');
-    const head = el('header', 'mt-head', title);
+    const heading = el('div', 'mt-heading', title);
+    const head = el('header', 'mt-head', heading);
     root.replaceChildren(head);
     const agents = [...new Set([agent, ...host.agents.rows.map((a) => a.id)].filter(Boolean))];
     head.append(
@@ -180,7 +182,6 @@ function mount(container: HTMLElement, { host, signal, props }: PageContext) {
           void reload();
         },
       ),
-      el('span', 'mt-spacer'),
     );
     if (!host.connection.connected || !host.connection.canRead || !agent) {
       root.append(
@@ -196,7 +197,10 @@ function mount(container: HTMLElement, { host, signal, props }: PageContext) {
       );
       return;
     }
-    head.append(button('Refresh', reload));
+    const refresh = button('↻', reload, 'mt-icon');
+    refresh.title = 'Refresh';
+    refresh.setAttribute('aria-label', refresh.title);
+    heading.append(refresh);
     if (!loaded) {
       root.append(el('p', error ? 'mt-error' : '', error || 'Loading matters…'));
       return;
@@ -225,11 +229,23 @@ function mount(container: HTMLElement, { host, signal, props }: PageContext) {
       );
     else head.append(el('small', '', 'Read only'));
     const layout = el('div', 'mt-layout'),
-      left = el('div', 'mt-left'),
+      left = el('aside', 'mt-left'),
       right = el('article', 'mt-right'),
       list = el('div', 'mt-list');
     root.append(layout);
-    layout.append(left, right);
+    left.setAttribute('aria-label', 'Matter list');
+    const collapse = button('', () => {
+      collapsed = !collapsed;
+      updateSidebar();
+    }, 'mt-icon mt-collapse');
+    function updateSidebar() {
+      layout.classList.toggle('mt-collapsed', collapsed);
+      collapse.title = collapsed ? 'Show matter list' : 'Hide matter list';
+      collapse.setAttribute('aria-label', collapse.title);
+      collapse.setAttribute('aria-expanded', String(!collapsed));
+    }
+    updateSidebar();
+    layout.append(collapse, left, right);
     const tabs = el('div', 'mt-tabs');
     for (const s of ['open', 'closed']) {
       const b = button(
@@ -319,7 +335,7 @@ function mount(container: HTMLElement, { host, signal, props }: PageContext) {
         },
       ),
     );
-    left.append(tabs, el('div', 'mt-tools', search, toggle), filters, list);
+    left.append(head, tabs, el('div', 'mt-tools', search, toggle), filters, list);
     function draw() {
       syncFilters();
       editing = false;

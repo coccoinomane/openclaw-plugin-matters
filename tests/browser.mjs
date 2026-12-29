@@ -46,6 +46,17 @@ try {
       await p.screenshot({ path: join(process.env.SCREENSHOTS, name + '.png') });
   };
   await shot('desktop');
+  await p.setViewportSize({ width: 1920, height: 1080 });
+  assert.ok((await root.boundingBox()).width > 1500);
+  const sidebar = root.locator('.mt-left');
+  assert.ok((await sidebar.boundingBox()).width <= 360);
+  const title = await root.locator('h2').innerText();
+  await root.getByRole('button', { name: 'Hide matter list' }).click();
+  assert.ok(await sidebar.isHidden());
+  await root.getByRole('button', { name: 'Show matter list' }).click();
+  assert.ok(await sidebar.isVisible());
+  assert.equal(await root.locator('h2').innerText(), title);
+  await p.setViewportSize({ width: 1440, height: 950 });
   const click = async (name) => root.getByRole('button', { name, exact: true }).click();
   const field = (name, v) => root.getByLabel(name, { exact: true }).fill(v);
   const wait = (text) => root.getByText(text, { exact: true }).first().waitFor();

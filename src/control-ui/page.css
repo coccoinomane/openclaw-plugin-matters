@@ -1,8 +1,7 @@
 .matters-page {
   container-type: inline-size;
   width: 100%;
-  max-width: 1220px;
-  margin: auto;
+  margin: 0;
   color: var(--text);
   font: 14px/1.5 var(--font-body, system-ui);
   letter-spacing: -0.01em;
@@ -18,7 +17,7 @@
   margin: 0;
 }
 .matters-page h1 {
-  font-size: 24px;
+  font-size: 17px;
   letter-spacing: -0.04em;
   margin-right: 8px;
 }
@@ -70,27 +69,80 @@
   flex-wrap: wrap;
 }
 .matters-page .mt-head {
-  margin: 0 0 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-bottom: 4px;
+}
+.matters-page .mt-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  grid-column: 1 / -1;
+  padding-right: 36px;
+}
+.matters-page button.mt-icon {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 20px;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+.matters-page button.mt-icon:hover {
+  background: var(--mt-fill);
+  color: var(--text);
+}
+.matters-page button.mt-collapse {
+  position: absolute;
+  top: 8px;
+  left: calc(var(--mt-sidebar) - 48px);
+  z-index: 1;
+}
+.matters-page .mt-collapse::before {
+  content: '';
+  width: 16px;
+  height: 13px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  background: linear-gradient(currentColor, currentColor) 4px 0 / 1px 100% no-repeat;
 }
 .matters-page .mt-spacer {
   flex: 1;
 }
 .matters-page .mt-layout {
   display: grid;
-  grid-template-columns: minmax(310px, 32%) minmax(0, 1fr);
-  height: clamp(480px, calc(100dvh - 166px), 960px);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--card, transparent);
+  position: relative;
+  --mt-sidebar: clamp(320px, 28cqw, 360px);
+  grid-template-columns: var(--mt-sidebar) minmax(0, 1fr);
+  height: max(460px, calc(100dvh - 48px));
+  grid-template-rows: minmax(0, 1fr);
 }
 .matters-page .mt-left {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: auto;
   border-right: 1px solid var(--border);
   gap: 9px;
-  padding: 12px 12px 0;
+  padding: 8px 13px 0 0;
+}
+.matters-page .mt-left > :not(.mt-list) {
+  flex: none;
+}
+@container (width > 750px) {
+  .matters-page .mt-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 46px;
+  }
+  .matters-page .mt-collapsed .mt-left {
+    display: none;
+  }
+  .matters-page .mt-collapsed button.mt-collapse {
+    left: 0;
+  }
 }
 .matters-page .mt-tabs {
   padding: 3px;
@@ -168,8 +220,8 @@
 .matters-page .mt-list {
   overflow: auto;
   min-height: 0;
-  margin-inline: -12px;
-  border-top: 1px solid var(--border);
+  padding-top: 3px;
+  scrollbar-width: thin;
 }
 .matters-page button.mt-row {
   width: 100%;
@@ -178,10 +230,10 @@
   gap: 3px 12px;
   text-align: left;
   background: transparent;
-  padding: 10px 14px;
+  padding: 10px;
   border: 0;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
+  margin-bottom: 3px;
+  border-radius: 9px;
   font-size: 14px;
   font-weight: 400;
 }
@@ -215,8 +267,13 @@
 }
 .matters-page .mt-right {
   overflow: auto;
-  padding: clamp(20px, 3cqw, 40px);
+  padding: 18px clamp(22px, 4cqw, 72px) 48px;
+  scrollbar-width: thin;
   outline: none;
+}
+.matters-page .mt-right > * {
+  max-width: 820px;
+  margin-inline: auto;
 }
 .matters-page .mt-back {
   display: none;
@@ -242,7 +299,7 @@
   background: var(--mt-fill);
   padding: 16px;
   border-radius: 10px;
-  margin: 22px 0;
+  margin-block: 22px;
 }
 .matters-page dt {
   padding-top: 2px;
@@ -313,8 +370,21 @@
   padding: 10px 0;
 }
 @container (max-width:750px) {
+  .matters-page button.mt-collapse {
+    display: none;
+  }
+  .matters-page .mt-head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .matters-page .mt-heading {
+    display: contents;
+  }
+  .matters-page .mt-heading h1 {
+    display: none;
+  }
   .matters-page .mt-layout {
     grid-template-columns: 100%;
+    grid-template-rows: auto;
     height: auto;
     min-height: 0;
     overflow: visible;
@@ -328,18 +398,16 @@
   }
   .matters-page .mt-left {
     border: 0;
-    padding-bottom: 12px;
+    padding: 0 0 12px;
   }
   .matters-page .mt-right {
-    padding: 16px;
+    padding: 10px 0;
   }
   .matters-page .mt-row[aria-current='true'] {
     background: none;
     box-shadow: none;
   }
-  .matters-page .mt-head select {
-    max-width: 48%;
-  }
+
   .matters-page :is(input, textarea) {
     font-size: 16px;
   }
