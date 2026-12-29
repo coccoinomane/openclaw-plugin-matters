@@ -43,7 +43,11 @@ function output(value: unknown) {
   process.stdout.write(JSON.stringify(value) + '\n');
 }
 export function register(program: Command, resolveContext: () => Context) {
-  const root = program.command('matters').description('Manage matters in the current workspace');
+  registerCommands(program.command('matters'), resolveContext);
+}
+
+export function registerCommands(root: Command, resolveContext: () => Context) {
+  root.description('Manage matters in the current workspace');
   type Book = ReturnType<typeof notebook>;
   function action<T extends unknown[]>(
     fn: (book: Book, today: string, ...args: T) => Promise<unknown>,

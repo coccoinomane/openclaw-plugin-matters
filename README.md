@@ -10,13 +10,15 @@ In a conversation, ask “What am I waiting for from my clients?” or say “Th
 
 - **`matters` skill:** teaches your assistant when to open, update, and close a matter. Dated notes preserve decisions as the situation changes.
 - **`matters-discovery` skill:** on request, looks for candidates in past conversations, memory, and connected services. You review the findings before anything is saved. To tailor discovery to your own sources and priorities, put a skill of the same name in your workspace.
-- **`openclaw matters` CLI:** lets agents, people, and scripts read and update the same notebook using JSON. Revision checks prevent one writer from silently overwriting another's changes.
+- **`openclaw matters` CLI:** lets people and scripts read and update the same notebook using JSON. Revision checks prevent one writer from silently overwriting another's changes.
 
 ## Get started
 
 From the plugin source directory, run `npm ci`, `npm run build`, then `openclaw plugins install --link .`. Enable the plugin and allow both skills where required by your OpenClaw policy.
 
-Run commands from the root of the intended agent workspace:
+The assistant uses the Node.js script bundled with the skill. Both entry points share the same commands and notebook. The script reads workspace paths and the default time zone from openclaw.json (JSON5). Set OPENCLAW_CONFIG_PATH for a nonstandard file. Specify workspace paths directly: the script does not expand configuration includes or environment references.
+
+For terminal use, run these commands from the root of the intended agent workspace:
 
 ```sh
 printf '%s\n' '{"id":"refund","title":"Train refund","summary":"The carrier accepted the claim.","tags":["travel"],"sources":[{"label":"Claim confirmation"}]}' | openclaw matters add
