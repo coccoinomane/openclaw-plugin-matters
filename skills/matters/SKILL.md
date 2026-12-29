@@ -1,6 +1,6 @@
 ---
 name: matters
-description: Use when someone asks what is still open, wants to track a decision, or needs to review or change a matter. Covers the openclaw matters CLI for conversations and automations.
+description: Use when someone asks what is still open, wants to track a decision, or needs to review or change a matter. A matter is a question or commitment worth following across conversations. Covers the openclaw matters CLI for conversations and automations.
 ---
 
 # Matters
@@ -9,9 +9,15 @@ A matter is a question or commitment worth following across conversations. A ref
 
 People and automations use the same notebook. Keep the summary current, record significant changes in dated notes, and keep resolved matters closed so an old message doesn't bring them back. Reopen one only when new evidence changes the outcome.
 
+## How matters appear in memory
+
+The CLI stores each workspace’s notebook in `.matters/matters.json`. After every change, it rebuilds `memory/matters.md` with both open and closed matters. If the memory backend indexes workspace Markdown, a search can surface a past decision even after the matter is closed.
+
+Use search to find a matter, then run `openclaw matters show <id>` to check its current state. The search index may lag behind the notebook. Make changes through the CLI. The next export overwrites any edits to the Markdown file.
+
 ## Using the CLI
 
-Run `openclaw matters` from the root of the intended agent workspace. Commands return JSON. Use the CLI for changes. It also refreshes the searchable Markdown copy.
+Run `openclaw matters` from the root of the intended agent workspace. Commands return JSON.
 
 ### Find an existing matter
 
