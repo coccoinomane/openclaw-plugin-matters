@@ -21,6 +21,8 @@ Follow leads into connected email, calendars, and messaging services such as Wha
 
 When a conversation reveals a potential matter, check how the exchange developed before drawing conclusions. A later reply may clarify, change, or resolve what an earlier message suggested.
 
+Memories and notes may be outdated. Check the original sources for subsequent developments. Follow references to documents, attachments, project management tools, or repositories when they could change your understanding of a matter.
+
 ## What to bring back
 
 Group evidence by matter. Distinguish new candidates, changes to existing matters, and confirmed resolutions. Explain the current situation, who is expected to act if known, and any sensible next step. Cite dated evidence and links when available. Ask about genuine uncertainties and note gaps in coverage.
