@@ -115,10 +115,31 @@
 .matters-page .mt-layout {
   display: grid;
   position: relative;
-  --mt-sidebar: clamp(320px, 28cqw, 360px);
+  --mt-sidebar: 340px;
   grid-template-columns: var(--mt-sidebar) minmax(0, 1fr);
   height: max(460px, calc(100dvh - 48px));
   grid-template-rows: minmax(0, 1fr);
+}
+.matters-page .mt-divider {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--mt-sidebar) - 6px);
+  width: 12px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+}
+.matters-page .mt-resizing {
+  user-select: none;
+  cursor: col-resize;
+}
+.matters-page .mt-divider:is(:hover, :focus-visible)::before,
+.matters-page .mt-resizing .mt-divider::before {
+  content: '';
+  position: absolute;
+  inset: 0 5px;
+  background: var(--accent, currentColor);
 }
 .matters-page .mt-left {
   display: flex;
@@ -133,6 +154,9 @@
   flex: none;
 }
 @container (width > 750px) {
+  .matters-page .mt-layout:not(.mt-collapsed) .mt-divider {
+    display: block;
+  }
   .matters-page .mt-collapsed {
     grid-template-columns: minmax(0, 1fr);
     padding-left: 46px;

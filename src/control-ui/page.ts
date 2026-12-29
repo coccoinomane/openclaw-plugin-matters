@@ -76,6 +76,14 @@ function mount(container: HTMLElement, { host, signal, props }: PageContext) {
   const root = el('section', 'matters-page');
   container.append(root);
   let collapsed = false;
+  const widthKey = 'openclaw.matters.sidebarWidth';
+  const defaultWidth = 340;
+  let preferredWidth = defaultWidth;
+  try {
+    const saved = Number(localStorage.getItem(widthKey));
+    if (Number.isInteger(saved) && saved >= 280 && saved <= 560) preferredWidth = saved;
+  } catch { /* Browser storage is optional. */ }
+  let resizeObserver: ResizeObserver | undefined;
   let route = props;
   let requested = props.matter;
   let agent = props.workspace || host.agents.selectedId || host.agents.defaultId || '',
@@ -164,6 +172,7 @@ function mount(container: HTMLElement, { host, signal, props }: PageContext) {
     return [m.due_on, m.review_on].filter(Boolean).sort()[0] || '9999-99-99';
   }
   function render() {
+    resizeObserver?.disconnect();
     const title = el('h1', 'plugin-page-title', 'Matters');
     const heading = el('div', 'mt-heading', title);
     const head = el('header', 'mt-head', heading);
@@ -245,7 +254,62 @@ function mount(container: HTMLElement, { host, signal, props }: PageContext) {
       collapse.setAttribute('aria-expanded', String(!collapsed));
     }
     updateSidebar();
-    layout.append(collapse, left, right);
+    const divider = el('div', 'mt-divider');
+    divider.tabIndex = 0;
+    divider.role = 'separator';
+    divider.title = 'Drag to resize · Double-click to reset';
+    divider.setAttribute('aria-label', 'Matter list width');
+    divider.setAttribute('aria-orientation', 'vertical');
+    divider.setAttribute('aria-valuemin', '280');
+    layout.append(collapse, left, divider, right);
+    const maxWidth = () => Math.min(560, Math.max(340, layout.clientWidth - 410));
+    const limit = (width: number) => Math.round(Math.max(280, Math.min(maxWidth(), width)));
+    function size(width: number) {
+      const value = limit(width);
+      layout.style.setProperty('--mt-sidebar', value + 'px');
+      divider.setAttribute('aria-valuemax', String(maxWidth()));
+      divider.setAttribute('aria-valuenow', String(value));
+      divider.setAttribute('aria-valuetext', value + ' pixels');
+    }
+    function remember(width: number) {
+      preferredWidth = limit(width);
+      size(preferredWidth);
+      try { localStorage.setItem(widthKey, String(preferredWidth)); } catch { /* Session only. */ }
+    }
+    size(preferredWidth);
+    resizeObserver = new ResizeObserver(() => size(preferredWidth));
+    resizeObserver.observe(layout);
+    let drag: { id: number; x: number; width: number } | undefined;
+    divider.onpointerdown = (event) => {
+      if (event.button !== 0 || !event.isPrimary || drag) return;
+      divider.setPointerCapture(event.pointerId);
+      drag = { id: event.pointerId, x: event.clientX, width: left.offsetWidth };
+      layout.classList.add('mt-resizing');
+    };
+    divider.onpointermove = (event) => {
+      if (drag?.id === event.pointerId) size(drag.width + event.clientX - drag.x);
+    };
+    divider.onpointerup = (event) => {
+      if (drag?.id === event.pointerId && drag.x !== event.clientX)
+        remember(drag.width + event.clientX - drag.x);
+    };
+    divider.onlostpointercapture = (event) => {
+      if (drag?.id !== event.pointerId) return;
+      drag = undefined;
+      layout.classList.remove('mt-resizing');
+      size(preferredWidth);
+    };
+    divider.ondblclick = () => remember(defaultWidth);
+    divider.onkeydown = (event) => {
+      const step = event.shiftKey ? 40 : 10;
+      const widths: Record<string, number> = {
+        ArrowLeft: left.offsetWidth - step, ArrowRight: left.offsetWidth + step,
+        Home: 280, End: maxWidth(), Enter: defaultWidth,
+      };
+      if (!Object.hasOwn(widths, event.key)) return;
+      event.preventDefault();
+      remember(widths[event.key]);
+    };
     const tabs = el('div', 'mt-tabs');
     for (const s of ['open', 'closed']) {
       const b = button(
@@ -749,6 +813,7 @@ function mount(container: HTMLElement, { host, signal, props }: PageContext) {
     },
     dispose() {
       generation++;
+      resizeObserver?.disconnect();
       stop();
       root.remove();
     },

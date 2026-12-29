@@ -50,6 +50,31 @@ try {
   assert.ok((await root.boundingBox()).width > 1500);
   const sidebar = root.locator('.mt-left');
   assert.ok((await sidebar.boundingBox()).width <= 360);
+  const divider = root.getByRole('separator', { name: 'Matter list width' });
+  const width = async () => (await sidebar.boundingBox()).width;
+  assert.equal(await width(), 340);
+  const box = await divider.boundingBox();
+  await p.mouse.move(box.x + 6, box.y + 120);
+  await p.mouse.down();
+  await p.mouse.move(box.x + 86, box.y + 120, { steps: 8 });
+  await p.mouse.up();
+  assert.equal(await width(), 420);
+  await p.reload();
+  await sidebar.waitFor();
+  assert.equal(await width(), 420);
+  await divider.press('ArrowLeft');
+  assert.equal(await width(), 410);
+  await divider.press('Home');
+  assert.equal(await width(), 280);
+  await divider.press('End');
+  assert.equal(await width(), 560);
+  await p.setViewportSize({ width: 920, height: 900 });
+  await p.waitForFunction(() => document.querySelector('.mt-left')?.offsetWidth < 560);
+  await p.setViewportSize({ width: 1920, height: 1080 });
+  await p.waitForFunction(() => document.querySelector('.mt-left')?.offsetWidth === 560);
+  await divider.dblclick();
+  assert.equal(await width(), 340);
+  console.log('Sidebar resize and persistence OK');
   const title = await root.locator('h2').innerText();
   await root.getByRole('button', { name: 'Hide matter list' }).click();
   assert.ok(await sidebar.isHidden());
@@ -135,6 +160,7 @@ try {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.waitForTimeout(500);
   await p.mouse.move(1, 1);
+  assert.ok(await divider.isHidden());
   await shot('mobile');
   await click('Filters');
   await tag.selectOption('Equipment');
@@ -156,6 +182,7 @@ try {
   await click('Chat');
   await p.getByText('No messages yet', { exact: true }).waitFor();
   await p.waitForTimeout(500);
+  assert.equal(await width(), 340);
   await shot('dock');
   console.log('Mobile and chat OK');
   const link = async (workspace, matter) => {
