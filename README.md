@@ -16,7 +16,7 @@ In a conversation, ask “What am I waiting for from my clients?” or say “Th
 
 From the plugin source directory, run `npm ci`, `npm run build`, then `openclaw plugins install --link .`. Enable the plugin and allow both skills where required by your OpenClaw policy.
 
-The assistant uses the Node.js script bundled with the skill. Both entry points share the same commands and notebook. The script reads workspace paths and the default time zone from openclaw.json (JSON5). Set OPENCLAW_CONFIG_PATH for a nonstandard file. Specify workspace paths directly: the script does not expand configuration includes or environment references.
+The assistant runs the script bundled with the skill. It uses the current directory as the workspace and the system time zone unless you set `TZ`. Check the working directory before writing: the script does not check whether OpenClaw knows that workspace.
 
 For terminal use, run these commands from the root of the intended agent workspace:
 
