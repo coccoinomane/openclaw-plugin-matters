@@ -1,0 +1,20 @@
+{
+  "id": "matters",
+  "name": "Matters",
+  "description": "Track matters in the current workspace.",
+  "cliCommands": [
+    {
+      "name": "matters",
+      "description": "Manage matters in the current workspace",
+      "hasSubcommands": true
+    }
+  ],
+  "skills": [
+    "./skills"
+  ],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}
