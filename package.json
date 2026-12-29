@@ -21,7 +21,7 @@
     }
   },
   "scripts": {
-    "build": "tsc && esbuild src/bin.ts --bundle --platform=node --target=node22 --outfile=skills/matters/scripts/matters.cjs",
+    "build": "tsc && cp src/control-ui/page.css dist/control-ui/page.css && esbuild src/bin.ts --bundle --platform=node --target=node22 --outfile=skills/matters/scripts/matters.cjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "prepack": "npm run build"
   },
