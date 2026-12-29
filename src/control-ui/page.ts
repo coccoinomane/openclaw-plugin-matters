@@ -78,6 +78,7 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
     items: Matter[] = [],
     today = '',
     status = 'open',
+    tag = '',
     filtersOpen = false,
     filter = '',
     query = '',
@@ -94,7 +95,7 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
     [host.connection.connected, host.connection.canRead, host.connection.canWrite].join();
   let access = state();
   function reset() {
-    query = filter = selected = '';
+    query = tag = filter = selected = '';
     filtersOpen = false;
     detail = false;
   }
@@ -242,13 +243,28 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
       filters.hidden = !filtersOpen;
       toggle.setAttribute('aria-expanded', String(filtersOpen));
       const count =
-        Number(!!filter) + Number(sort === 'created' || (status === 'open' && sort === 'updated'));
-      toggle.textContent =
-        (status === 'open' ? 'Filters' : 'Sort') + (count ? ' (' + count + ')' : '');
-      toggle.title = status === 'open' ? 'Filter and sort matters' : 'Sort closed matters';
+        Number(!!tag) +
+        Number(!!filter) +
+        Number(sort === 'created' || (status === 'open' && sort === 'updated'));
+      toggle.textContent = 'Filters' + (count ? ' (' + count + ')' : '');
+      toggle.title = 'Filter and sort matters';
     }
+    const tags = [...new Set(items.filter((m) => m.status === status).flatMap((m) => m.tags))].sort(
+      (a, b) => a.localeCompare(b),
+    );
+    if (tag && !tags.includes(tag)) tags.unshift(tag);
+    function control(input: HTMLSelectElement) {
+      filters.append(el('label', '', el('span', '', input.getAttribute('aria-label')!), input));
+    }
+    control(
+      select('Tag', [['', 'All tags'], ...tags.map((t): [string, string] => [t, t])], tag, (v) => {
+        tag = v;
+        selected = '';
+        draw();
+      }),
+    );
     if (status === 'open')
-      filters.append(
+      control(
         select(
           'Schedule',
           [
@@ -265,9 +281,9 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
           },
         ),
       );
-    filters.append(
+    control(
       select(
-        'Sort',
+        'Sort by',
         [
           ...(status === 'open' ? [['priority', 'Next date'] as [string, string]] : []),
           ['updated', 'Updated'],
@@ -288,6 +304,7 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
         .filter(
           (m) =>
             m.status === status &&
+            (!tag || m.tags.includes(tag)) &&
             (!filter ||
               (filter === 'waiting_for'
                 ? m.waiting_for
@@ -320,7 +337,7 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
       list.replaceChildren();
       right.replaceChildren();
       if (!current) {
-        const active = query || filter;
+        const active = query || tag || filter;
         list.append(
           el(
             'p',
@@ -335,7 +352,11 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
         if (active)
           list.append(
             button(
-              query && filter ? 'Clear search and filter' : query ? 'Clear search' : 'Clear filter',
+              query && (tag || filter)
+                ? 'Clear search and filters'
+                : query
+                  ? 'Clear search'
+                  : 'Clear filters',
               () => {
                 reset();
                 render();
@@ -483,7 +504,7 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
           );
         }
       if (info.childNodes.length) right.append(info);
-      right.append(el('h3', '', 'Sources · ' + m.sources.length));
+      right.append(el('h3', '', 'Sources'));
       for (const s of m.sources) {
         const link = el('a', '', s.label + ' ↗');
         if (s.url) {
@@ -495,7 +516,7 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
           el('div', 'mt-line', s.url ? link : s.label, el('small', '', s.date ? fmt(s.date) : '')),
         );
       }
-      right.append(el('h3', '', 'Notes · ' + m.notes.length));
+      right.append(el('h3', '', 'Notes'));
       if (!m.notes.length) right.append(el('small', '', 'No notes yet.'));
       for (const n of m.notes.toReversed().sort((a, b) => b.date.localeCompare(a.date)))
         right.append(

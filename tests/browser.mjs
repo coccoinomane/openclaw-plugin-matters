@@ -52,9 +52,22 @@ try {
   const workspace = (v) => root.getByLabel('Workspace', { exact: true }).selectOption(v);
   assert.ok(await root.getByLabel('Schedule').isHidden());
   assert.ok((await root.locator('.mt-row').first().boundingBox()).height < 72);
-  assert.equal(await root.getByText('Operations', { exact: true }).count(), 0);
+  assert.equal(
+    await root.locator('.mt-list,.mt-right').getByText('Operations', { exact: true }).count(),
+    0,
+  );
   await click('Filters');
-  const sort = root.getByLabel('Sort', { exact: true });
+  assert.deepEqual(await root.locator('.mt-right h3').allTextContents(), ['Sources', 'Notes']);
+  assert.deepEqual(await root.locator('.mt-filters label span').allTextContents(), [
+    'Tag',
+    'Schedule',
+    'Sort by',
+  ]);
+  const tag = root.getByLabel('Tag', { exact: true });
+  await tag.selectOption('Equipment');
+  assert.equal(await root.locator('.mt-row').count(), 2);
+  await tag.selectOption('');
+  const sort = root.getByLabel('Sort by', { exact: true });
   await sort.selectOption('created');
   assert.equal(
     await root.locator('.mt-row strong').first().innerText(),
@@ -63,12 +76,23 @@ try {
   await root.locator('.mt-row').first().click();
   await p.mouse.move(1, 1);
   await shot('filters');
+  await tag.selectOption('Events');
+  assert.deepEqual(await root.locator('.mt-row strong').allTextContents(), [
+    'Book a venue for the workshop',
+    'Order frames for the March show',
+    'Confirm exhibition dates',
+  ]);
+  await tag.selectOption('');
   await sort.selectOption('priority');
   await root.getByLabel('Schedule').selectOption('review_on');
   await click('Filters (1)');
   assert.ok(await root.getByLabel('Schedule').isHidden());
   await wait('Confirm exhibition dates');
   if ((await root.locator('.mt-row').count()) !== 1) throw Error('Filter');
+  await root.locator('.mt-tabs button').last().click();
+  await click('Filters');
+  await tag.selectOption('Operations');
+  await wait('Archive last season’s work');
   await workspace('secondary');
   await wait('No open matters.');
   await click('+ New matter');
@@ -101,6 +125,14 @@ try {
   await p.waitForTimeout(500);
   await p.mouse.move(1, 1);
   await shot('mobile');
+  await click('Filters');
+  await tag.selectOption('Equipment');
+  await sort.selectOption('created');
+  assert.ok(await root.evaluate((n) => n.scrollWidth === n.clientWidth));
+  await shot('mobile-filters');
+  await tag.selectOption('');
+  await sort.selectOption('priority');
+  await click('Filters');
   await root.locator('.mt-row').first().click();
   await clickCheck();
   async function clickCheck() {

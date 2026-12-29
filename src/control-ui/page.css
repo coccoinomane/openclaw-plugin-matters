@@ -63,7 +63,7 @@
   background: var(--text);
   opacity: 0.86;
 }
-.matters-page :is(.mt-head, .mt-tabs, .mt-filters, .mt-actions, .mt-tools, .mt-line) {
+.matters-page :is(.mt-head, .mt-tabs, .mt-actions, .mt-tools, .mt-line) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -139,14 +139,31 @@
   display: none;
 }
 .matters-page .mt-filters {
-  flex-wrap: nowrap;
-  gap: 5px;
+  display: grid;
+  gap: 6px;
+  padding: 2px 0 3px;
+}
+.matters-page .mt-filters label {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
 }
 .matters-page .mt-filters select {
-  padding: 4px;
-  font-size: 12px;
-  flex: auto;
+  width: 100%;
+  padding: 4px 8px;
   min-height: 32px;
+  font-size: 13px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+@media (pointer: coarse) {
+  .matters-page .mt-filters select {
+    min-height: 40px;
+    font-size: 16px;
+  }
 }
 .matters-page .mt-list {
   overflow: auto;
