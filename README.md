@@ -6,6 +6,20 @@ OpenClaw memory helps your assistant recall past conversations and information. 
 
 In a conversation, ask “What am I waiting for from my clients?” or say “The refund arrived. Close that one.” A weekly review can use the same records to find approaching deadlines and skip resolved issues. You decide which automations to run.
 
+## Control UI
+
+Open **Pages → Matters** and choose the agent workspace. Pin the page from Pages if you want a sidebar shortcut. Open matters sort by the nearest review or deadline. The date filters include today and earlier, using the workspace's configured time zone. Search covers both the summary and supporting notes and sources within the selected tab. Use Refresh after a CLI or agent edit.
+
+The page calls `matters.list` (operator.read) and `matters.change` (operator.write) through the Gateway. The server resolves configured agent IDs, never paths supplied by the browser. Agents sharing a workspace share a notebook. The CLI and page use the same lock, validation, revision check and Markdown export. If an edit conflicts, copy your draft before reloading the latest revision.
+
+When the conversation dock is available, **Chat** opens a session for the selected agent with a removable reference to the matter. Nothing is sent until you send a message.
+
+### Local preview
+
+From a built checkout, run `node tests/preview.mjs /path/to/openclaw.mjs`. Open the private loopback URL printed in your terminal, then choose Pages → Matters. The preview uses a temporary Gateway with two synthetic workspaces and loads this checkout without installation. Stop it with Ctrl+C. Do not share the URL: it contains the temporary Gateway token.
+
+Run `npm test` for the model and Gateway tests. With Chrome and a local OpenClaw 2026.12.23 release containing playwright-core, run `node tests/browser.mjs /path/to/openclaw.mjs` for the native page journey. Set `SCREENSHOTS` to an existing output directory to capture previews.
+
 ## What's included
 
 - **`matters` skill:** teaches your assistant when to open, update, and close a matter. Dated notes preserve decisions as the situation changes.

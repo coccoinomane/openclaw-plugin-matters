@@ -1,6 +1,7 @@
 import type { Command } from 'commander';
 import { realpathSync } from 'node:fs';
 import { listAgentIds, resolveAgentWorkspaceDir } from 'openclaw/plugin-sdk/agent-runtime';
+import { registerGateway, type Gateway } from './gateway.js';
 import { register } from './cli.js';
 
 type Config = { agents?: { defaults?: { userTimezone?: string } } };
@@ -28,12 +29,22 @@ function context(config: Config) {
 export default {
   id: 'matters',
   name: 'Matters',
-  register(api: {
-    registerCli: (
-      fn: (ctx: Context) => void,
-      options: { descriptors: (typeof descriptor)[] },
-    ) => void;
-  }) {
+  register(
+    api: Gateway & {
+      config: Config;
+      registerCli: (
+        fn: (ctx: Context) => void,
+        options: { descriptors: (typeof descriptor)[] },
+      ) => void;
+    },
+  ) {
+    registerGateway(api, (agent) => {
+      if (!listAgentIds(api.config).includes(agent)) return;
+      return {
+        workspace: realpathSync(resolveAgentWorkspaceDir(api.config, agent)),
+        timeZone: api.config.agents?.defaults?.userTimezone,
+      };
+    });
     api.registerCli(({ program, config }) => register(program, () => context(config)), {
       descriptors: [descriptor],
     });

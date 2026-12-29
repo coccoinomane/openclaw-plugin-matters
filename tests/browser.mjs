@@ -1,0 +1,106 @@
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, resolve, dirname } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { once } from 'node:events';
+import assert from 'node:assert/strict';
+const host = resolve(process.argv[2]);
+const { chromium } = await import(join(dirname(host), 'node_modules/playwright-core/index.mjs'));
+const dir = await mkdtemp(join(tmpdir(), 'matter-browser-'));
+const file = join(dir, 'local');
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const preview = spawn(process.execPath, ['tests/preview.mjs', host], {
+  env: { ...process.env, PREVIEW_FILE: file },
+  stdio: 'inherit',
+});
+const done = once(preview, 'exit');
+try {
+  let url;
+  for (let i = 0; i < 120; i++) {
+    if (preview.exitCode !== null) throw Error('Preview exited');
+    url = await readFile(file, 'utf8').catch(() => null);
+    if (
+      url &&
+      (await fetch(new URL('/healthz', url))
+        .then((r) => r.ok)
+        .catch(() => false))
+    )
+      break;
+    await delay(500);
+  }
+  assert.ok(url);
+  const p = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+  p.setDefaultTimeout(10000);
+  await p.goto(url);
+  await p.getByText('Connected', { exact: true }).first().waitFor({ state: 'attached' });
+  await p.waitForTimeout(1000);
+  await p.getByRole('button', { name: 'Pages', exact: true }).click();
+  await p.waitForTimeout(500);
+  await p.getByText('Matters', { exact: true }).first().click();
+  await p.waitForTimeout(800);
+  const root = p.locator('.matters-page');
+  await root.locator('.mt-row').first().waitFor();
+  const shot = async (name) => {
+    if (process.env.SCREENSHOTS)
+      await p.screenshot({ path: join(process.env.SCREENSHOTS, name + '.png') });
+  };
+  await shot('desktop');
+  const click = async (name) => root.getByRole('button', { name, exact: true }).click();
+  const field = (name, v) => root.getByLabel(name, { exact: true }).fill(v);
+  const wait = (text) => root.getByText(text, { exact: true }).first().waitFor();
+  const workspace = (v) => root.getByLabel('Workspace', { exact: true }).selectOption(v);
+  await root.getByLabel('Schedule').selectOption('review_on');
+  await wait('Confirm exhibition dates');
+  if ((await root.locator('.mt-row').count()) !== 1) throw Error('Filter');
+  await workspace('secondary');
+  await wait('No open matters.');
+  await click('+ New matter');
+  await field('Title', 'Synthetic test');
+  await field('Summary', 'Review train refund');
+  await field('Source label', 'Ticket');
+  await click('Save');
+  await wait('Review train refund');
+  await click('Edit');
+  await field('Next action', 'Call support');
+  await click('Save');
+  await wait('Next action');
+  await click('Add note');
+  await field('Note', 'Called');
+  await click('Save');
+  await wait('Called');
+  await click('Close');
+  await field('Resolution', 'Paid');
+  await click('Close matter');
+  await wait('Resolution');
+  await click('Reopen');
+  await click('Reopen matter');
+  await wait('Reopened. Previous closure: Paid');
+  await workspace('main');
+  await wait('Renew the studio lease');
+  if (await root.getByText('Synthetic test').count()) throw Error('Isolation');
+  console.log('write journey OK');
+  await p.emulateMedia({ colorScheme: 'dark' });
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForTimeout(500);
+  await shot('mobile');
+  await root.locator('.mt-row').first().click();
+  await clickCheck();
+  async function clickCheck() {
+    await root.getByRole('button', { name: '← Back to list' }).waitFor();
+    assert.ok(await root.evaluate((n) => n.scrollWidth === n.clientWidth));
+    await shot('detail');
+    await root.locator('.mt-back').click();
+  }
+  await p.setViewportSize({ width: 1440, height: 950 });
+  await click('Chat');
+  await p.getByText('No messages yet', { exact: true }).waitFor();
+  await p.waitForTimeout(500);
+  await shot('dock');
+  console.log('Mobile and chat OK');
+} finally {
+  await browser.close();
+  preview.kill('SIGTERM');
+  await done;
+  await rm(dir, { recursive: true, force: true });
+}
