@@ -40,13 +40,37 @@ printf '%s\n' '{"id":"refund","title":"Train refund","summary":"The carrier acce
 
 The response is the full matter, starting at revision 1. You can omit the ID to generate one. For a known resolution, set `status` to `closed` and supply `closed_reason`.
 
-### Record a change
+### Attributing changes
 
-Use the latest revision from `show` or the last successful write. On a conflict, read the matter again and reconcile the changes before retrying. Include `by` to identify the source of the edit, for example `{"source":"conversation","agent":"main"}`. Add `session_id` or `session_url` when known. Without `by` the CLI records `{"source":"cli"}`.
+`sources` lists the evidence behind a matter. `by.source` describes what prompted this particular edit. For example, if the user confirms a refund in chat, keep the receipt in `sources` and use `conversation` for the edit.
+
+Use these labels consistently when they fit. The CLI also accepts custom labels.
+
+- `conversation`: the user provided information in a direct exchange.
+- `discovery`: a review of conversations, memory, or connected services surfaced the change.
+- `automation`: a scheduled or event-driven workflow made the change.
+- `cli`: someone edited the notebook manually from a terminal.
+- `import`: the change came from an existing dataset.
+
+Include `by` in the JSON you send to the CLI. Set `by.source` and include `agent`, `session_id`, or `session_url` when known. The CLI saves `by` as `updated_by`. If you omit `by`, it records `{"source":"cli"}`, even when an agent made the edit.
+
+### Understanding revisions
+
+Each matter has its own `revision`. The CLI sets it to 1 on creation. For every subsequent change, pass the **current** revision from `openclaw matters show <id>` or the last successful write. The CLI checks that it still matches, increments it by one, and returns the updated matter. The number protects against stale writes. It does not store earlier versions.
+
+Suppose two agents read revision 3 of a trip. One records a flight booking, creating revision 4. The other tries to record a hotel booking using revision 3. The CLI rejects the second write without changing the matter:
+
+```text
+Revision conflict: reload the matter before writing
+```
+
+Read the matter again. If the hotel booking is still missing, incorporate it without losing the flight details and submit the change with `"revision": 4`. The CLI returns revision 5. If the new information is already there, skip the write.
+
+### Record a change
 
 ```sh
 printf '%s\n' '{"revision":1,"changes":{"waiting_for":"Bank transfer","review_on":"2027-01-08"}}' | openclaw matters update refund
-printf '%s\n' '{"revision":2,"text":"The carrier confirmed payment."}' | openclaw matters note refund
+printf '%s\n' '{"revision":2,"text":"The carrier confirmed payment.","by":{"source":"conversation","agent":"main"}}' | openclaw matters note refund
 ```
 
 An update replaces only the supplied fields, including entire arrays. Preserve existing sources. A note appends an entry dated today unless you supply `date`. Leave `next_action`, `waiting_for`, `review_on`, and `due_on` null when unknown. Reserve `due_on` for a confirmed deadline.
