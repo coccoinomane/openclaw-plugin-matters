@@ -71,10 +71,13 @@ const fmt = (date: string) =>
     month: 'short',
     year: 'numeric',
   });
-function mount(container: HTMLElement, { host, signal }: { host: Host; signal: AbortSignal }) {
+type PageContext = { host: Host; signal: AbortSignal; props: Readonly<Record<string, string>> };
+function mount(container: HTMLElement, { host, signal, props }: PageContext) {
   const root = el('section', 'matters-page');
   container.append(root);
-  let agent = host.agents.selectedId || host.agents.defaultId || '',
+  let route = props;
+  let requested = props.matter;
+  let agent = props.workspace || host.agents.selectedId || host.agents.defaultId || '',
     items: Matter[] = [],
     today = '',
     status = 'open',
@@ -113,6 +116,15 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
       });
       if (signal.aborted || token !== generation) return;
       items = data.matters;
+      if (requested) {
+        const linked = items.find((m) => m.id === requested);
+        if (linked) {
+          status = linked.status;
+          selected = linked.id;
+          detail = true;
+          requested = '';
+        }
+      }
       today = data.today;
       loaded = true;
     } catch (e) {
@@ -161,6 +173,7 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
         agents.map((a) => [a, 'Workspace: ' + a]),
         agent,
         (v) => {
+          requested = '';
           agent = v;
           reset();
           status = 'open';
@@ -186,6 +199,16 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
     head.append(button('Refresh', reload));
     if (!loaded) {
       root.append(el('p', error ? 'mt-error' : '', error || 'Loading matters…'));
+      return;
+    }
+    if (requested) {
+      root.append(
+        el('p', 'mt-error', 'Matter “' + requested + '” not found in ' + agent + '.'),
+        button('View all matters', () => {
+          requested = '';
+          render();
+        }),
+      );
       return;
     }
     const writable = host.connection.canWrite;
@@ -699,6 +722,15 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
   }
   void reload();
   return {
+    update({ props: next }: PageContext) {
+      if (next.workspace === route.workspace && next.matter === route.matter) return;
+      route = next;
+      agent = next.workspace || host.agents.selectedId || host.agents.defaultId || '';
+      requested = next.matter;
+      status = 'open';
+      reset();
+      void reload();
+    },
     dispose() {
       generation++;
       stop();

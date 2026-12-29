@@ -147,6 +147,26 @@ try {
   await p.waitForTimeout(500);
   await shot('dock');
   console.log('Mobile and chat OK');
+  const link = async (workspace, matter) => {
+    const target = new URL('/plugin', url);
+    target.search = new URLSearchParams({
+      plugin: 'matters',
+      id: 'notebook',
+      'p.workspace': workspace,
+      'p.matter': matter,
+    });
+    await p.goto(target.href);
+  };
+  await link('main', 'archive');
+  await root.getByRole('heading', { name: 'Archive last season’s work' }).waitFor();
+  await wait('Backup verified.');
+  await link('secondary', 'archive');
+  await wait('Matter “archive” not found in secondary.');
+  assert.equal(await root.locator('.mt-row').count(), 0);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await link('main', 'audio');
+  await root.getByRole('heading', { name: 'Replace the field recorder' }).waitFor();
+  console.log('Direct links OK');
 } finally {
   await browser.close();
   preview.kill('SIGTERM');
