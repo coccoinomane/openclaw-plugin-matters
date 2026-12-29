@@ -78,7 +78,7 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
     items: Matter[] = [],
     today = '',
     status = 'open',
-    tag = '',
+    filtersOpen = false,
     filter = '',
     query = '',
     sort = 'priority',
@@ -94,7 +94,8 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
     [host.connection.connected, host.connection.canRead, host.connection.canWrite].join();
   let access = state();
   function reset() {
-    query = tag = filter = selected = '';
+    query = filter = selected = '';
+    filtersOpen = false;
     detail = false;
   }
   async function reload() {
@@ -220,7 +221,7 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
     }
     const search = el('input');
     search.type = 'search';
-    search.placeholder = 'Search titles, notes, sources…';
+    search.placeholder = 'Search matters';
     search.setAttribute('aria-label', 'Search matters');
     search.value = query;
     search.oninput = () => {
@@ -228,22 +229,30 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
       selected = '';
       draw();
     };
-    const tags = [...new Set(items.flatMap((m) => m.tags))].sort();
-    const filters = el(
-      'div',
-      'mt-filters',
-      select('Tag', [['', 'All tags'], ...tags.map((t): [string, string] => [t, t])], tag, (v) => {
-        tag = v;
-        selected = '';
-        draw();
-      }),
+    const filters = el('div', 'mt-filters');
+    const toggle = button(
+      '',
+      () => {
+        filtersOpen = !filtersOpen;
+        syncFilters();
+      },
+      'mt-toggle',
     );
+    function syncFilters() {
+      filters.hidden = !filtersOpen;
+      toggle.setAttribute('aria-expanded', String(filtersOpen));
+      const count =
+        Number(!!filter) + Number(sort === 'created' || (status === 'open' && sort === 'updated'));
+      toggle.textContent =
+        (status === 'open' ? 'Filters' : 'Sort') + (count ? ' (' + count + ')' : '');
+      toggle.title = status === 'open' ? 'Filter and sort matters' : 'Sort closed matters';
+    }
     if (status === 'open')
       filters.append(
         select(
           'Schedule',
           [
-            ['', 'Any time'],
+            ['', 'All open matters'],
             ['due_on', 'Due by today'],
             ['review_on', 'Review by today'],
             ['waiting_for', 'Waiting'],
@@ -260,25 +269,25 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
       select(
         'Sort',
         [
-          ['priority', status === 'open' ? 'Next date' : 'Latest'],
+          ...(status === 'open' ? [['priority', 'Next date'] as [string, string]] : []),
           ['updated', 'Updated'],
-          ['title', 'Title'],
+          ['created', 'Created'],
         ],
-        sort,
+        status === 'closed' && sort === 'priority' ? 'updated' : sort,
         (v) => {
           sort = v;
           draw();
         },
       ),
     );
-    left.append(tabs, search, filters, list);
+    left.append(tabs, el('div', 'mt-tools', search, toggle), filters, list);
     function draw() {
+      syncFilters();
       editing = false;
       const visible = items
         .filter(
           (m) =>
             m.status === status &&
-            (!tag || m.tags.includes(tag)) &&
             (!filter ||
               (filter === 'waiting_for'
                 ? m.waiting_for
@@ -291,7 +300,6 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
               m.next_action,
               m.waiting_for,
               m.closed_reason,
-              ...m.tags,
               ...m.notes.map((n) => n.text),
               ...m.sources.flatMap((s) => [s.label, s.url]),
             ]
@@ -300,8 +308,8 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
               .includes(query.trim().toLowerCase()),
         )
         .sort((a, b) =>
-          sort === 'title'
-            ? a.title.localeCompare(b.title)
+          sort === 'created'
+            ? Date.parse(b.created_at) - Date.parse(a.created_at)
             : (sort === 'priority' ? priority(a).localeCompare(priority(b)) : 0) ||
               b.updated_at.localeCompare(a.updated_at),
         );
@@ -312,13 +320,13 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
       list.replaceChildren();
       right.replaceChildren();
       if (!current) {
-        const active = query || tag || filter;
+        const active = query || filter;
         list.append(
           el(
             'p',
             'mt-empty',
             active
-              ? 'No matches.'
+              ? 'No matching matters.'
               : status === 'closed'
                 ? 'No closed matters yet.'
                 : 'No open matters.',
@@ -326,17 +334,20 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
         );
         if (active)
           list.append(
-            button('Clear filters', () => {
-              reset();
-              render();
-            }),
+            button(
+              query && filter ? 'Clear search and filter' : query ? 'Clear search' : 'Clear filter',
+              () => {
+                reset();
+                render();
+              },
+            ),
           );
         right.append(
           el(
             'p',
             'mt-empty',
             active
-              ? 'Try another search or tag.'
+              ? 'Try another search or clear the filter.'
               : status === 'closed'
                 ? 'Closed matters keep their notes and sources here.'
                 : writable
@@ -360,10 +371,11 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
         );
         row.setAttribute('aria-current', String(m === current));
         const date = priority(m);
-        const meta = el('small', '', m.tags.slice(0, 2).join(' · '), el('span', 'mt-spacer'));
+        const meta = el('small');
         meta.append(
           date === '9999-99-99'
-            ? fmt(m.updated_at.slice(0, 10))
+            ? (sort === 'created' ? 'Created ' : 'Updated ') +
+                fmt((sort === 'created' ? m.created_at : m.updated_at).slice(0, 10))
             : el(
                 'span',
                 date < today ? 'mt-error' : '',
@@ -450,12 +462,7 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
             ),
           );
       }
-      right.append(
-        actions,
-        el('h2', '', m.title),
-        el('div', 'mt-tags', ...m.tags.map((t) => el('span', '', t))),
-        el('p', 'mt-copy', m.summary),
-      );
+      right.append(actions, el('h2', '', m.title), el('p', 'mt-copy', m.summary));
       const info = el('dl');
       for (const [k, v] of [
         ['Resolution', m.closed_reason],
@@ -517,7 +524,15 @@ function mount(container: HTMLElement, { host, signal }: { host: Host; signal: A
       const submit = el(
         'button',
         'mt-primary',
-        op === 'close' ? 'Close matter' : op === 'reopen' ? 'Reopen matter' : 'Save',
+        (
+          {
+            add: 'Create matter',
+            update: 'Save changes',
+            note: 'Save note',
+            close: 'Close matter',
+            reopen: 'Reopen matter',
+          } as Record<string, string>
+        )[op],
       );
       const cancel = button('Cancel', () => {
         editing = false;

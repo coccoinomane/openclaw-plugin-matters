@@ -47,6 +47,41 @@ const samples = [
     null,
     'Operations',
   ],
+  [
+    'frames',
+    'Order frames for the March show',
+    'The print sizes are final.',
+    'Check delivery times',
+    'Events',
+  ],
+  [
+    'insurance',
+    'Renew equipment insurance',
+    'The broker sent two quotes.',
+    'Compare coverage',
+    'Operations',
+  ],
+  [
+    'prints',
+    'Approve the first print run',
+    'The printer sent proofs.',
+    'Review the sample set',
+    'Design',
+  ],
+  [
+    'venue',
+    'Book a venue for the workshop',
+    'Both venues are available.',
+    'Confirm seating capacity',
+    'Events',
+  ],
+  [
+    'lighting',
+    'Repair the studio lights',
+    'The technician needs a photo.',
+    'Send the serial number',
+    'Equipment',
+  ],
 ];
 await notebook(alpha).change((r) => {
   for (const [i, [id, title, summary, next_action, tag]] of samples.entries())
@@ -71,12 +106,15 @@ await notebook(alpha).change((r) => {
           ? []
           : [{ text: 'The landlord agreed to keep the rent unchanged.', date: date(-3) }],
         waiting_for: i === 1 ? 'Gallery confirmation' : null,
-        due_on: i === 0 ? date(-1) : i === 3 ? date(14) : null,
+        due_on: i === 0 ? date(-1) : i === 3 ? date(14) : i > 4 ? date(i * 4) : null,
         review_on: i === 1 ? date(0) : i === 2 ? date(3) : null,
         ...(i === 4 ? { status: 'closed', closed_reason: 'Backup verified.' } : {}),
       },
       date(0),
     );
+  r.matters.forEach((m, i) => {
+    m.created_at = date(i - samples.length) + 'T10:00:00.000Z';
+  });
 });
 const server = createServer();
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));

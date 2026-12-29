@@ -50,7 +50,23 @@ try {
   const field = (name, v) => root.getByLabel(name, { exact: true }).fill(v);
   const wait = (text) => root.getByText(text, { exact: true }).first().waitFor();
   const workspace = (v) => root.getByLabel('Workspace', { exact: true }).selectOption(v);
+  assert.ok(await root.getByLabel('Schedule').isHidden());
+  assert.ok((await root.locator('.mt-row').first().boundingBox()).height < 72);
+  assert.equal(await root.getByText('Operations', { exact: true }).count(), 0);
+  await click('Filters');
+  const sort = root.getByLabel('Sort', { exact: true });
+  await sort.selectOption('created');
+  assert.equal(
+    await root.locator('.mt-row strong').first().innerText(),
+    'Repair the studio lights',
+  );
+  await root.locator('.mt-row').first().click();
+  await p.mouse.move(1, 1);
+  await shot('filters');
+  await sort.selectOption('priority');
   await root.getByLabel('Schedule').selectOption('review_on');
+  await click('Filters (1)');
+  assert.ok(await root.getByLabel('Schedule').isHidden());
   await wait('Confirm exhibition dates');
   if ((await root.locator('.mt-row').count()) !== 1) throw Error('Filter');
   await workspace('secondary');
@@ -59,15 +75,15 @@ try {
   await field('Title', 'Synthetic test');
   await field('Summary', 'Review train refund');
   await field('Source label', 'Ticket');
-  await click('Save');
+  await click('Create matter');
   await wait('Review train refund');
   await click('Edit');
   await field('Next action', 'Call support');
-  await click('Save');
+  await click('Save changes');
   await wait('Next action');
   await click('Add note');
   await field('Note', 'Called');
-  await click('Save');
+  await click('Save note');
   await wait('Called');
   await click('Close');
   await field('Resolution', 'Paid');
@@ -83,6 +99,7 @@ try {
   await p.emulateMedia({ colorScheme: 'dark' });
   await p.setViewportSize({ width: 390, height: 844 });
   await p.waitForTimeout(500);
+  await p.mouse.move(1, 1);
   await shot('mobile');
   await root.locator('.mt-row').first().click();
   await clickCheck();
