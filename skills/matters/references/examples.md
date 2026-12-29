@@ -1,6 +1,6 @@
 # Examples
 
-These are inputs for `openclaw matters add`. The CLI supplies the revision, timestamps, and defaults. Use real dates and sources in place of these examples.
+These are inputs for `node "{baseDir}/scripts/matters.cjs" add`. The CLI supplies the revision, timestamps, and defaults. Use real dates and sources in place of these examples.
 
 ## A client proposal
 

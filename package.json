@@ -21,7 +21,7 @@
     }
   },
   "scripts": {
-    "build": "tsc && cp src/control-ui/page.css dist/control-ui/page.css",
+    "build": "tsc && cp src/control-ui/page.css dist/control-ui/page.css && esbuild src/bin.ts --bundle --platform=node --target=node22 --outfile=skills/matters/scripts/matters.cjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "prepack": "npm run build"
   },
@@ -33,6 +33,7 @@
     "@types/node": "24.19.5",
     "@types/proper-lockfile": "4.1.4",
     "commander": "14.0.3",
+    "esbuild": "0.28.2",
     "typescript": "5.9.3"
   }
 }

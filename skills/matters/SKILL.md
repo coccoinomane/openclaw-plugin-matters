@@ -1,6 +1,6 @@
 ---
 name: matters
-description: Use when someone asks what is still open, wants to track a decision, or needs to review or change a matter. A matter is a question or commitment worth following across conversations. Covers the openclaw matters CLI for conversations and automations.
+description: Use when someone asks what is still open, wants to track a decision, or needs to review or change a matter. A matter is a question or commitment worth following across conversations. Covers the bundled CLI for conversations and automations.
 ---
 
 # Matters
@@ -13,7 +13,7 @@ People and automations use the same notebook. Keep the summary current, record s
 
 The CLI stores each workspace’s notebook in `.matters/matters.json`. After every change, it rebuilds `memory/matters.md` with both open and closed matters. If the memory backend indexes workspace Markdown, a search can surface a past decision even after the matter is closed.
 
-Use search to find a matter, then run `openclaw matters show <id>` to check its current state. The search index may lag behind the notebook. Make changes through the CLI. The next export overwrites any edits to the Markdown file.
+Use search to find a matter, then run `node "{baseDir}/scripts/matters.cjs" show <id>` to check its current state. The search index may lag behind the notebook. Make changes through the CLI. The next export overwrites any edits to the Markdown file.
 
 ## Link to a matter
 
@@ -25,15 +25,16 @@ Example: Updated [Train refund](https://openclaw.example.org/plugin?plugin=matte
 
 ## Using the CLI
 
-Run `openclaw matters` from the root of the intended agent workspace. Commands return JSON.
+Run `node "{baseDir}/scripts/matters.cjs"` from the root of the intended agent workspace. Use this bundled script for every command. Commands return JSON.
 
 ### Find an existing matter
 
 ```sh
-openclaw matters list
-openclaw matters tags --status open
-openclaw matters list --tag travel
-openclaw matters show refund
+node "{baseDir}/scripts/matters.cjs" list --status open
+node "{baseDir}/scripts/matters.cjs" list
+node "{baseDir}/scripts/matters.cjs" tags --status open
+node "{baseDir}/scripts/matters.cjs" list --tag travel
+node "{baseDir}/scripts/matters.cjs" show refund
 ```
 
 Check closed records before creating a new one. Reuse existing tags where possible. A list returns `{"count":0,"matters":[]}` when nothing matches. Use `list --review` for scheduled reviews and `list --due` for deadlines. Both include today and earlier, excluding undated items.
@@ -43,7 +44,7 @@ Check closed records before creating a new one. Reuse existing tags where possib
 Pipe a JSON object to the command. Provide a title, a current summary, and at least one source. A source needs a label. Add a date and a link when available.
 
 ```sh
-printf '%s\n' '{"id":"refund","title":"Train refund","summary":"The carrier accepted the claim.","sources":[{"label":"Claim confirmation"}],"tags":["travel"]}' | openclaw matters add
+printf '%s\n' '{"id":"refund","title":"Train refund","summary":"The carrier accepted the claim.","sources":[{"label":"Claim confirmation"}],"tags":["travel"]}' | node "{baseDir}/scripts/matters.cjs" add
 ```
 
 The response is the full matter, starting at revision 1. You can omit the ID to generate one. For a known resolution, set `status` to `closed` and supply `closed_reason`.
@@ -64,7 +65,7 @@ Include `by` in the JSON you send to the CLI. Set `by.source` and include `agent
 
 ### Understanding revisions
 
-Each matter has its own `revision`. The CLI sets it to 1 on creation. For every subsequent change, pass the **current** revision from `openclaw matters show <id>` or the last successful write. The CLI checks that it still matches, increments it by one, and returns the updated matter. The number protects against stale writes. It does not store earlier versions.
+Each matter has its own `revision`. The CLI sets it to 1 on creation. For every subsequent change, pass the **current** revision from `node "{baseDir}/scripts/matters.cjs" show <id>` or the last successful write. The CLI checks that it still matches, increments it by one, and returns the updated matter. The number protects against stale writes. It does not store earlier versions.
 
 Suppose two agents read revision 3 of a trip. One records a flight booking, creating revision 4. The other tries to record a hotel booking using revision 3. The CLI rejects the second write without changing the matter:
 
@@ -77,8 +78,8 @@ Read the matter again. If the hotel booking is still missing, incorporate it wit
 ### Record a change
 
 ```sh
-printf '%s\n' '{"revision":1,"changes":{"waiting_for":"Bank transfer","review_on":"2027-01-08"}}' | openclaw matters update refund
-printf '%s\n' '{"revision":2,"text":"The carrier confirmed payment.","by":{"source":"conversation","agent":"main"}}' | openclaw matters note refund
+printf '%s\n' '{"revision":1,"changes":{"waiting_for":"Bank transfer","review_on":"2027-01-08"}}' | node "{baseDir}/scripts/matters.cjs" update refund
+printf '%s\n' '{"revision":2,"text":"The carrier confirmed payment.","by":{"source":"conversation","agent":"main"}}' | node "{baseDir}/scripts/matters.cjs" note refund
 ```
 
 An update replaces only the supplied fields, including entire arrays. Preserve existing sources. A note appends an entry dated today unless you supply `date`. Leave `next_action`, `waiting_for`, `review_on`, and `due_on` null when unknown. Reserve `due_on` for a confirmed deadline.
@@ -86,15 +87,15 @@ An update replaces only the supplied fields, including entire arrays. Preserve e
 ### Defer, close, or reopen
 
 ```sh
-printf '%s\n' '{"revision":3,"until":"2030-01-10"}' | openclaw matters snooze refund
-printf '%s\n' '{"revision":4,"reason":"Payment received."}' | openclaw matters close refund
-printf '%s\n' '{"revision":5}' | openclaw matters reopen refund
+printf '%s\n' '{"revision":3,"until":"2030-01-10"}' | node "{baseDir}/scripts/matters.cjs" snooze refund
+printf '%s\n' '{"revision":4,"reason":"Payment received."}' | node "{baseDir}/scripts/matters.cjs" close refund
+printf '%s\n' '{"revision":5}' | node "{baseDir}/scripts/matters.cjs" reopen refund
 ```
 
 Snoozing moves the review to a future date without changing the deadline. Closing clears outstanding actions, waits, and dates. Reopening preserves the previous reason in a note.
 
 ### Check the notebook
 
-`openclaw matters validate` checks the registry. Use `openclaw matters export` to rebuild `memory/matters.md` from it.
+`node "{baseDir}/scripts/matters.cjs" validate` checks the registry. Use `node "{baseDir}/scripts/matters.cjs" export` to rebuild `memory/matters.md` from it.
 
 See [examples](references/examples.md) for complete scenarios and borderline cases.
